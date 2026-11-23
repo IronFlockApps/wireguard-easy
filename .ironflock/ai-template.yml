@@ -95,6 +95,10 @@ wireguard_vpn_assistant:
   max_iterations: 14
   tools:
     get_gateway_status:
+      title: "Gateway status"
+      annotations:
+        readOnlyHint: true
+        openWorldHint: false
       description: >-
         Current state of one gateway: status (OK, WARNING, PROBLEM,
         SETUP_PENDING, STARTING), tunnel and advertised endpoint, interface,
@@ -116,6 +120,10 @@ wireguard_vpn_assistant:
         additionalProperties: false
 
     list_vpn_clients:
+      title: "VPN clients"
+      annotations:
+        readOnlyHint: true
+        openWorldHint: false
       description: >-
         The VPN clients configured on one gateway with their live state:
         status (CONNECTED, OFFLINE, NEVER_CONNECTED, DISABLED, EXPIRED), VPN
@@ -138,6 +146,10 @@ wireguard_vpn_assistant:
         additionalProperties: false
 
     diagnose_gateway:
+      title: "Diagnose gateway"
+      annotations:
+        readOnlyHint: true
+        openWorldHint: false
       description: >-
         Runs the setup checklist on one gateway and returns every check with
         result (OK, INFO, WARNING, PROBLEM), what was observed and how to fix
@@ -158,6 +170,10 @@ wireguard_vpn_assistant:
         additionalProperties: false
 
     check_client_route:
+      title: "Check client route"
+      annotations:
+        readOnlyHint: true
+        openWorldHint: false
       description: >-
         Tells whether a client would send traffic to a given IP address
         through the VPN (does its Allowed IPs cover it?), whether the address
@@ -181,6 +197,12 @@ wireguard_vpn_assistant:
         additionalProperties: false
 
     resync_vpn_endpoint:
+      title: "Resync VPN endpoint"
+      annotations:
+        readOnlyHint: false
+        destructiveHint: true
+        idempotentHint: true
+        openWorldHint: true
       description: >-
         Re-runs the endpoint sync on one gateway now: writes the tunnel's
         current public host and port into wg-easy's advertised client
@@ -198,6 +220,10 @@ wireguard_vpn_assistant:
         additionalProperties: false
 
     list_vpn_knowledge:
+      title: "List knowledge docs"
+      annotations:
+        readOnlyHint: true
+        openWorldHint: false
       description: >-
         Lists the app's built-in guides: getting started, architecture
         (tunnels, endpoint, persistence), split tunnel and PLC access,
@@ -224,6 +250,10 @@ wireguard_vpn_assistant:
         additionalProperties: false
 
     get_vpn_knowledge:
+      title: "Read knowledge doc"
+      annotations:
+        readOnlyHint: true
+        openWorldHint: false
       description: >-
         Fetches one guide (markdown) by doc id from list_vpn_knowledge, e.g.
         guide.split_tunnel or guide.troubleshooting. Pass section to fetch
