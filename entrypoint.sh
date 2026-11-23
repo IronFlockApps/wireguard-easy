@@ -123,9 +123,9 @@ py_check=$(timeout 20 python3 -c '
 import sys, time
 t = time.time()
 from importlib.metadata import version
-import ironflock, knowledge_core, yaml
+import ironflock
 v = version("ironflock")
-print(f"OK (python {sys.version.split()[0]}, ironflock {v}, knowledge-core {knowledge_core.__version__}, imports took {time.time() - t:.1f}s)")
+print(f"OK (python {sys.version.split()[0]}, ironflock {v}, imports took {time.time() - t:.1f}s)")
 ' 2>&1)
 py_status=$?
 if [ "$py_status" -eq 0 ]; then
@@ -139,7 +139,7 @@ echo "=============================================================="
 # All platform integration lives in register_device.py (+ endpoint_sync.py, vpn_state.py,
 # ai_tools.py): keeping the client Endpoint in sync with the tunnel, publishing the gateway's
 # state, clients, checklist, traffic and events to the app's tables, and serving the AI
-# assistant's diagnostics tools and knowledge library. It runs for the container's lifetime
+# assistant's diagnostic tools. It runs for the container's lifetime
 # alongside the server. Started in the background so an unreachable router can never block the
 # VPN itself; after the exec below it is reparented under dumb-init, which reaps it on stop.
 # stderr is merged into stdout so Python tracebacks show up in every log view, and the

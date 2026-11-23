@@ -1,9 +1,9 @@
 """Offline check of the AI knowledge library and the ai-template (dev/CI tool).
 
-Validates every doc under knowledge/ (frontmatter, required keys, vocabulary,
+Validates every doc in the skill references (frontmatter, required keys, vocabulary,
 sizes, duplicate ids) with ironflock-knowledge-core, and checks
 .ironflock/ai-template.yml against the caps the platform applies and the
-topics the app really registers (ai_tools.TOPICS and the knowledge library).
+topics the app really registers (ai_tools.TOPICS).
 Exits non-zero on any error.
 
     python3 check_knowledge.py
@@ -24,13 +24,15 @@ if os.path.isdir(sibling):
 
 import yaml  # noqa: E402
 
-from knowledge_core import DEFAULT_TOPICS, validate_library  # noqa: E402
+from knowledge_core import validate_library  # noqa: E402
 
-from ai_tools import KNOWLEDGE_DIR, KNOWLEDGE_VOCAB, TOPICS  # noqa: E402
+from ai_tools import TOPICS  # noqa: E402
 
+KNOWLEDGE_DIR = os.path.join(HERE, ".ironflock", "skills", "vpn-operations", "references")
+KNOWLEDGE_VOCAB = {"kind": {"guide", "reference"}}
 TEMPLATE = os.path.join(HERE, ".ironflock", "ai-template.yml")
 TOPIC_RE = re.compile(r"^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$")
-REGISTERED_TOPICS = set(TOPICS) | set(DEFAULT_TOPICS)
+REGISTERED_TOPICS = set(TOPICS)
 
 
 def check_template():

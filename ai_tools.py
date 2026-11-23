@@ -2,27 +2,15 @@
 
 Each `topic` tool in the ai-template calls a function registered here on the
 gateway the assistant picks. All of them are read-only views of this gateway
-except `vpn.resync_endpoint`, which re-runs the endpoint sync. The knowledge
-library (knowledge/*.md) is served by the ironflock-knowledge-core package as
-`app_knowledge.list` and `app_knowledge.get`.
-
-Handlers never raise: an exception would reach the model as an opaque WAMP
-error, while a dict with an `error` key tells it how to recover. They accept
-keyword arguments, one positional dict, or bare positional values, because
-the agent runtime's calling convention is not pinned down. `device_key`,
-which the platform adds so the assistant can address a device, is dropped.
+except `vpn.resync_endpoint`, which re-runs the endpoint sync.
 """
 
 import asyncio
 import functools
 import inspect
-import os
 
 import endpoint_sync
 import vpn_state
-
-KNOWLEDGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "knowledge")
-KNOWLEDGE_VOCAB = {"kind": {"guide", "reference"}}
 
 CLIENT_PUBLIC_FIELDS = (
     "client_id",
@@ -247,7 +235,7 @@ TOPICS = {
 
 
 async def register_all(flock, tools: VpnTools, log) -> list[str]:
-    """Register the VPN tools and the knowledge library. Returns the topics
+    """Register the VPN tools. Returns the topics
     that failed; never raises, so a tool outage degrades the assistant and
     nothing else."""
     failed = []
@@ -260,25 +248,4 @@ async def register_all(flock, tools: VpnTools, log) -> list[str]:
         if registration is None:
             failed.append(topic)
     log(f"ai tools: registered {len(TOPICS) - len(failed)}/{len(TOPICS)} VPN tools")
-
-    try:
-        from knowledge_core import KnowledgeLibrary, register_knowledge_tools
-    except Exception as exc:
-        log(f"knowledge library unavailable ({exc}); the assistant answers from general knowledge only")
-        return failed + ["app_knowledge.list", "app_knowledge.get"]
-    library = KnowledgeLibrary(KNOWLEDGE_DIR, vocab=KNOWLEDGE_VOCAB)
-    library.load()
-    for warning in library.warnings:
-        log(f"knowledge doc skipped: {warning}")
-        try:
-            await flock.report_error(f"knowledge doc skipped: {warning}", level="warning",
-                                     user_message="A guide of the VPN assistant failed to load.")
-        except Exception:
-            pass
-
-    async def report(message, user_message=None):
-        await flock.report_error(message, level="warning", user_message=user_message)
-
-    failed_knowledge = await register_knowledge_tools(flock, library, report=report)
-    log(f"knowledge library: {len(library.docs)} docs, tools {'registered' if not failed_knowledge else 'FAILED: ' + ', '.join(failed_knowledge)}")
-    return failed + list(failed_knowledge)
+    return failed

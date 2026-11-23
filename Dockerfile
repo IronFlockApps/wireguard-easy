@@ -7,16 +7,11 @@ ENV WG_EASY_VERSION=${WG_EASY_VERSION}
 
 WORKDIR /ironflock
 
-# python3 for the companion process; git only while pip installs the Git-pinned
-# knowledge library (requirements.txt), then removed again.
 COPY requirements.txt .
 RUN apk add --no-cache python3 py3-pip \
-    && apk add --no-cache --virtual .build-deps git \
-    && pip3 install --no-cache-dir -r requirements.txt --break-system-packages \
-    && apk del .build-deps
+    && pip3 install --no-cache-dir -r requirements.txt --break-system-packages
 
 COPY register_device.py endpoint_sync.py vpn_state.py ai_tools.py entrypoint.sh ./
-COPY knowledge/ ./knowledge/
 
 WORKDIR /app
 

@@ -4,17 +4,17 @@
 #
 # wireguard_vpn_assistant (main): helps users set up, understand and diagnose
 # their VPN gateways. Its topic tools are registered per gateway by
-# ai_tools.py (vpn.*) and by the ironflock-knowledge-core library
-# (app_knowledge.*, serving knowledge/*.md). Tools are read-only except
+# ai_tools.py (vpn.*). Tools are read-only except
 # resync_vpn_endpoint. SQL read access covers the app's tables
 # (gateway_registry, gateway_settings, vpn_clients, gateway_checks, traffic,
 # events; gateways, clients and checks hold only the history before
 # 2026-11-16); log access covers the container logs.
 #
-# Dev check: python3 check_knowledge.py (validates knowledge/ and this file).
+# Dev check: python3 check_knowledge.py (validates skill references and this file).
 ############################################################
 
 wireguard_vpn_assistant:
+  skills: [vpn-operations]
   tool_description: |
     Call this agent for anything about the WireGuard VPN app and its gateways:
     setting up a VPN gateway on an edge device, logging in to the wg-easy Web
@@ -73,10 +73,8 @@ wireguard_vpn_assistant:
     4. Read the container logs (get_app_logs) when a check says to, or when
        setup is pending: the log starts with a "wg-easy startup config"
        banner showing the effective first-boot values.
-    5. For how-to and background questions, call list_vpn_knowledge first
-       and fetch the matching guide with get_vpn_knowledge. Prefer the
-       guides over your own memory and repeat their caveats. If no guide
-       matches, say so and answer from general WireGuard knowledge.
+    5. Load app/vpn-operations for setup and background questions. Read the
+       relevant reference and repeat its caveats.
     6. resync_vpn_endpoint only when the endpoint_synced check is not OK or
        the user asks; it is the one tool that writes.
 
@@ -217,61 +215,4 @@ wireguard_vpn_assistant:
             type: integer
             description: Gateway to re-sync, from list_devices.
         required: [device_key]
-        additionalProperties: false
-
-    list_vpn_knowledge:
-      title: "List knowledge docs"
-      annotations:
-        readOnlyHint: true
-        openWorldHint: false
-      description: >-
-        Lists the app's built-in guides: getting started, architecture
-        (tunnels, endpoint, persistence), split tunnel and PLC access,
-        troubleshooting, parameters, client devices per OS, security, and
-        the meaning of checks, statuses, tables and events. Filter by kind
-        (guide, reference) or topic, or pass a free-text query. Returns doc
-        ids and summaries; fetch content with get_vpn_knowledge.
-      topic: app_knowledge.list
-      parameters:
-        type: object
-        properties:
-          device_key:
-            type: integer
-            description: Any gateway running the app, from list_devices; the library is the same on all.
-          query:
-            type: string
-            description: Keywords matched against title, summary, keywords and aliases.
-          kind:
-            type: string
-            description: guide or reference. Omit or "any" for all.
-          topic:
-            type: string
-            description: setup, architecture, routing, troubleshooting, parameters, clients, security or diagnostics.
-        additionalProperties: false
-
-    get_vpn_knowledge:
-      title: "Read knowledge doc"
-      annotations:
-        readOnlyHint: true
-        openWorldHint: false
-      description: >-
-        Fetches one guide (markdown) by doc id from list_vpn_knowledge, e.g.
-        guide.split_tunnel or guide.troubleshooting. Pass section to fetch
-        one "## " section of a long guide. Unknown ids return closest-match
-        suggestions. Prefer the guide's content over memory and keep its
-        caveats.
-      topic: app_knowledge.get
-      parameters:
-        type: object
-        properties:
-          device_key:
-            type: integer
-            description: Any gateway running the app, from list_devices.
-          doc_id:
-            type: string
-            description: Doc id from list_vpn_knowledge.
-          section:
-            type: string
-            description: Optional "## " heading to fetch only that section.
-        required: [doc_id]
         additionalProperties: false

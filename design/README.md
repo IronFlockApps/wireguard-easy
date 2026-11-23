@@ -39,4 +39,4 @@ who install the app; this folder is for those who develop it.
   instead of appending a correction to it. The history is in decisions.md and
   in git.
 - The knowledge docs the AI assistant serves (`knowledge/`) describe the same
-  behaviour for users; keep them in step too (CLAUDE.md lists which).
+  behaviour for users; keep them in step too (AGENTS.md lists which).

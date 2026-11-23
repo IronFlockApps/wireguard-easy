@@ -9,7 +9,7 @@
 | The companion (`register_device.py` with `endpoint_sync.py`, `vpn_state.py`, `ai_tools.py`) | the same container, in the background | all platform integration: keeps the client endpoint in step with the tunnel, applies the board's settings, writes the gateway's state to the tables, serves the AI tools |
 | The app's tables (`.ironflock/data-template.yml`) | the project's database | all state the board and the AI assistant see |
 | The board (`.ironflock/board-template.yml`) | IronFlock, in the browser | the app's UI, bound to the tables live; embeds each gateway's wg-easy Web UI |
-| The AI agent (`.ironflock/ai-template.yml`, `knowledge/`) | the IronFlock assistant | diagnoses gateways and clients through the device functions and SQL over the tables |
+| The AI agent (`.ironflock/ai-template.yml`, `.ironflock/skills/vpn-operations/`) | the IronFlock assistant | diagnoses gateways and clients through the device functions and SQL over the tables |
 
 The companion and the board never call each other: both read and write the
 tables. The AI assistant calls the device functions on one gateway.
@@ -64,8 +64,7 @@ data-template.yml.
 5. **Removal:** the board's "Remove gateway" form writes `deleted: true`. Every gateway
    follows `gateway_registry` and refreshes `fleet_summary` when such a row arrives, so
    the home figures drop a removed gateway at once.
-6. **AI tools:** `ai_tools.py` registers the `vpn.*` device functions and the
-   knowledge library (`app_knowledge.*`) after the connection is up; the SDK
+6. **AI tools:** `ai_tools.py` registers the `vpn.*` device functions after the connection is up; the SDK
    restores them after a reconnect.
 
 ## Parameters, ports and tunnels
@@ -83,8 +82,7 @@ data-template.yml.
 ## Device functions
 
 `vpn.status`, `vpn.clients`, `vpn.diagnose`, `vpn.route_check`,
-`vpn.resync_endpoint` (ai_tools.py) and `app_knowledge.list`,
-`app_knowledge.get` (ironflock-knowledge-core). The topics match
+`vpn.resync_endpoint` (ai_tools.py). The topics match
 `.ironflock/ai-template.yml`; `check_knowledge.py` enforces it.
 
 ## Failure behaviour
@@ -101,4 +99,4 @@ data-template.yml.
   `CAP_NET_ADMIN`: `wg-quick up` fails with `Operation not permitted` and
   wg-easy exits, so the app does not run at all.
 - The companion exits on SIGTERM; `entrypoint.sh` restarts it if it dies, and
-  ignores SIGHUP for it (see CLAUDE.md).
+  ignores SIGHUP for it (see AGENTS.md).
