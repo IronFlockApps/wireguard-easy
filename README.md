@@ -1,6 +1,4 @@
-# WireGuard VPN
-
-**Fix the PLC without driving to the plant.**
+![WireGuard VPN: Fix the PLC without driving to the plant. The client list of a gateway shows two service laptops connected, with their traffic, and the buttons to create a client or download its config.](https://storage.googleapis.com/reswarm-images/prod/wireguard-vpn-hero-cb052a2bfa2d.jpg)
 
 WireGuard VPN lets your engineers reach the PLCs, HMIs and servers behind an IronFlock gateway from their own laptop or phone. They connect with the standard WireGuard app and then work with TIA Portal, Codesys or a machine's web page as if they were on site. The plant needs no public IP address and no port forwarding.
 
