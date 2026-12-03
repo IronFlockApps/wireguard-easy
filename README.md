@@ -1,113 +1,85 @@
-# Secure, Fast, and Easy Remote Access with WireGuard
+# WireGuard VPN
 
-WireGuard is a modern and speedy VPN that uses advanced cryptography. It's designed to be faster than OpenVPN and can be used on embedded interfaces. The WireGuard VPN App is a versatile VPN suitable for a variety of situations such as secure remote access to your edge devices and the machines behind them.
+**Fix the PLC without driving to the plant.**
 
-<p align="center">
-  <img src="https://github.com/wg-easy/wg-easy/raw/master/assets/screenshot.png" width="802" />
-</p>
+WireGuard VPN lets your engineers reach the PLCs, HMIs and servers behind an IronFlock gateway from their own laptop or phone. They connect with the standard WireGuard app and then work with TIA Portal, Codesys or a machine's web page as if they were on site. The plant needs no public IP address and no port forwarding.
 
-## Here's what the app offers
+## From the call to the PLC
 
-First off, this app is a packaging of the original great work hosted in this GitHub repository [here](https://github.com/wg-easy/wg-easy) (wg-easy v15). The code for this derived app can be found [here](https://github.com/RecordEvolutionApps/wireguard-easy).
+A packaging line stops on Saturday, and the engineer who knows its program is at home. She switches on WireGuard on her laptop, opens TIA Portal and connects to the PLC by its IP address. Nothing has to be changed on the PLC. Her browser and other programs keep using her own internet connection if you limit her VPN access to the machine's address.
 
-[![Build & Publish latest Image](https://github.com/wg-easy/wg-easy/actions/workflows/deploy.yml/badge.svg?branch=production)](https://github.com/wg-easy/wg-easy/actions/workflows/deploy.yml)
-[![Lint](https://github.com/wg-easy/wg-easy/actions/workflows/lint.yml/badge.svg?branch=master)](https://github.com/wg-easy/wg-easy/actions/workflows/lint.yml)
-[![GitHub Stars](https://img.shields.io/github/stars/wg-easy/wg-easy)](https://github.com/wg-easy/wg-easy/stargazers)
-[![License](https://img.shields.io/github/license/wg-easy/wg-easy)](LICENSE)
-[![GitHub Release](https://img.shields.io/github/v/release/wg-easy/wg-easy)](https://github.com/wg-easy/wg-easy/releases/latest)
+Back at the plant, the board shows that she is connected and how much data she has transferred.
 
-* **Robust Security:** Our app creates a secure tunnel, shielding your connection from prying eyes on any network, including vulnerable public Wi-Fi hotspots. We employ the latest encryption protocols, including ChaCha20, Poly1305, and Curve25519, to ensure your data remains confidential and your communications private.
-* **High-Speed Performance:** Experience lightning-fast browsing, streaming, and downloading. WireGuard's streamlined design minimizes overhead, delivering faster performance compared to traditional VPN protocols. This is crucial for applications like remote desktop and file transfers often used in automation.
-* **Simple Setup:** The admin account is created automatically, the client endpoint follows the IronFlock tunnel by itself, and the board shows a setup checklist for every gateway.
-* **Remote Access for Automation Engineers:** This app is particularly useful for automation engineers needing secure and reliable remote access to shop floor machines. Program PLCs, download configurations, and perform diagnostics with tools like Codesys and TIA Portal, as if you were on-site.
-* **Fleet view on the board:** every gateway's status, the connected clients, traffic per client, a setup checklist with fixes, and an event log, for all gateways in one place.
-* **AI assistant:** ask the IronFlock AI to diagnose a gateway or a client, to check whether a client reaches a machine, or how to set up a split tunnel. It runs the same checks as the board, reads the container logs and the built-in guides.
-* **Open Source:** Our code is publicly available for review and audit.
+## Give someone access
 
-**Key Technical Features:**
+Open the gateway on the board. Its page contains the Web UI of wg-easy, the open-source WireGuard server this app runs. Create a client for each laptop or phone, then download its configuration, show the QR code to a phone or send a one-time link.
 
-* **WireGuard Protocol:** Built on the modern and secure WireGuard VPN protocol.
-* **Advanced Cryptography:** Utilizes ChaCha20 encryption, Poly1305 authentication, and Curve25519 key exchange.
-* **Minimal Overhead:** Designed for speed and efficiency, minimizing latency and maximizing throughput. This is critical for real-time control and monitoring of industrial equipment.
-* **Cross-Platform Compatibility:** Works seamlessly across iOS, Android, macOS, Windows, and Linux. This allows engineers to use their preferred devices, whether in the office or on the go.
+A service technician who needs access for a week can get a client with an expiry date. When someone leaves or loses a laptop, disable or delete that one client. Everyone else stays connected.
 
-## Requirements
+![The wg-easy Web UI with four example clients, half in its light and half in its dark theme. Each client has its VPN address, a switch to disable it, and buttons to edit it, show its QR code, download its configuration or create a one-time link. One client shows its current traffic.](https://github.com/wg-easy/wg-easy/raw/v15.5.0/assets/screenshot.png)
 
-An Edge Device running Linux (amd64 or arm64) with a kernel that supports WireGuard (all modern kernels).
+## See every gateway
 
-The app asks for **privileged access** when you install or update it: grant it, since creating the WireGuard interface and forwarding VPN traffic need network administration rights. Without it wg-easy exits at start with `RTNETLINK answers: Operation not permitted`.
+The board lists the VPN gateways of all your sites, with the state of each one and who is connected now. Open a gateway to see its clients, their traffic over the last 24 hours and the latest events.
 
-> **Note:** wg-easy v15 no longer supports 32-bit ARM (armv6/armv7).
+If a connection fails, the gateway's **Checks** tab shows what is wrong and how to fix it. You can also ask the IronFlock assistant, “Why does Anna's laptop not connect?” or “Will it reach 192.168.0.123?”. It runs the same checks on the gateway.
 
-## Three places, three jobs
+## Set up a gateway
 
-| Place | What you do there |
-| - | - |
-| App parameters (device or group settings) | First-boot settings: admin login, DNS, first default Allowed IPs, VPN subnet |
-| wg-easy Web UI (embedded on the gateway's page of the board) | Clients: create, download configs, enable, expire, delete; interface settings |
-| The board | Status of every gateway and who is connected; per gateway its clients, traffic, setup checks and events, and its **Settings**: the default Allowed IPs for new clients, and **Remove gateway** for a gateway that is gone |
+1. Install the app on a gateway in the machine network and grant **privileged access**. The app needs it to create the VPN interface and forward traffic.
+2. Open the gateway on the board and sign in to the Web UI with the **Admin Username** and **Admin Password** from the app's parameters. Change the password right away.
+3. On the gateway's **Settings** tab, set which addresses new clients reach through the VPN. The default sends all of a laptop's traffic through the plant.
+4. Create a client, load its configuration into the WireGuard app and connect. The client turns **CONNECTED** on the gateway's **Clients** tab.
 
-On the board, **Gateways** lists every gateway; a gateway's page shows its state next to the embedded Web UI, with the tabs Clients, Traffic, Checks, Events and Settings. **Client stats** lists the clients of all gateways, read-only; each client's page shows its state, traffic and events and leads to its gateway. Clients are created, changed and deleted only in the gateway's Web UI.
+## Reach only the machine
 
-## First login
+A client's **Allowed IPs** decide which traffic goes through the VPN. To reach a machine and keep the laptop's normal internet connection (a split tunnel), enter the VPN's own network and the machine's address:
 
-This app is based on **wg-easy v15**. On the first start the admin account is created automatically from the `Admin Username` / `Admin Password` parameters below, so the setup wizard is skipped and you can log straight into the Web UI. **Change the default password right after your first login.**
+| Allowed IPs | What goes through the VPN |
+| --- | --- |
+| `10.8.0.0/24, 192.168.0.123/32` | One machine, 192.168.0.123 |
+| `10.8.0.0/24, 192.168.0.0/24` | The whole machine network 192.168.0.x |
+| `0.0.0.0/0, ::/0` (default) | Everything, including web browsing |
 
-## Options
+Set this on the client in the Web UI, then download its configuration again. The setting is part of the file. The default on the gateway's **Settings** tab applies to clients you create afterwards.
 
-These options can be configured in the parameters of the app. All values below except the last two are applied **only on the first start** (while the database is still empty) — change them afterwards in the Web UI. The default **Allowed IPs** for new clients is changed afterwards on the board, on the gateway's **Settings** page; existing clients keep their own value (edit or recreate them in the Web UI).
+- Enter single machines with `/32` where you can. If the home or office network also uses 192.168.0.x, an entry for the whole range conflicts with it.
+- Connect to a PLC by its **IP address**. The “Accessible devices” search in TIA Portal doesn't work through the VPN.
+- If the gateway's connection to the machine network isn't `eth0`, change the interface device in the Web UI.
 
-| Parameter | Default | Description |
-| - | - |  - |
-| Admin Username | `admin` | Initial admin username (min. 2 characters). |
-| Admin Password | `wireguard1234` | Initial admin password (min. 12 characters). Change it after the first login. |
-| DNS Server clients will use | `1.1.1.1` | DNS server(s) handed to clients, comma-separated. |
-| Allowed IPs clients will use | `0.0.0.0/0, ::/0` | First default Allowed IPs for new clients, comma-separated. Later: the gateway's Settings page on the board. |
-| VPN IPv4 subnet | `10.8.0.0/24` | Subnet of the VPN; change it only when your network already uses 10.8.0.x. |
-| VPN IPv6 subnet | `fdcc:ad94:bacf:61a4::cafe:0/112` | IPv6 subnet of the VPN (unused while IPv6 is disabled). |
-| Disable IPv6 | `true` | Disable IPv6 support on the server. Applied on every start. |
-| Allow insecure HTTP access | `false` | Allow login over plain HTTP (LAN access without the tunnel). Applied on every start. |
+Allowed IPs are stored on the laptop, so they don't stop someone from changing them. To enforce which machines a client can reach, turn on wg-easy's per-client firewall in the Web UI.
 
-Other WireGuard settings (MTU, persistent keep-alive, client IP range, and the pre/post-up & down hooks) are no longer environment variables in v15 — they are managed in the Web UI.
+## App parameters
 
-The client **Endpoint** (Host and Port under Admin Panel → Interface) is managed by the app: it always equals the public UDP endpoint of the device's IronFlock tunnel and is overwritten within seconds if edited. When it changes, the board's Events tab says so and clients must download their configs again.
+Set these before the first start. Except for the last two, they apply **only on the first start**. Change them in the Web UI after that.
 
-## Typical use case: reach a PLC while keeping normal internet access (split tunnel)
+| Parameter | Default | What it sets |
+| --- | --- | --- |
+| Admin Username | `admin` | First admin account, at least 2 characters |
+| Admin Password | `wireguard1234` | Its password, at least 12 characters |
+| DNS Server clients will use | `1.1.1.1` | DNS servers for clients, separated by commas |
+| Allowed IPs clients will use | `0.0.0.0/0, ::/0` | First default for new clients. Change it later on the gateway's **Settings** tab. |
+| VPN IPv4 subnet | `10.8.0.0/24` | Network of the VPN. Change it only if your network already uses 10.8.0.x. |
+| VPN IPv6 subnet | `fdcc:ad94:bacf:61a4::cafe:0/112` | Not used while IPv6 is disabled |
+| Disable IPv6 | `true` | Applies on every start |
+| Allow insecure HTTP access | `false` | Allows sign-in over plain HTTP, for access in the local network. Applies on every start. |
 
-The most common setup: this app runs on a gateway that shares a local network with a PLC (or another machine), and you want to use tools like TIA Portal or Codesys from your laptop through the VPN — while your browser and other applications keep using your normal internet connection.
+The app sets the public address that clients connect to (**Host** and **Port** in the Web UI) and corrects it if you edit it. When the address changes, the gateway's **Events** tab shows `endpoint_changed`, and clients have to download their configuration again.
 
-That is a *split tunnel*, and you configure it per client in the WireGuard Web UI. The client's **Allowed IPs** become the `AllowedIPs` line of its downloaded config and tell your laptop which destinations are routed through the VPN — everything else stays on your normal connection.
+## If a client can't connect
 
-1. Open the Web UI and create (or edit) the client for your laptop.
-2. Set the client's **Allowed IPs** to the addresses that should go through the VPN. IP ranges are written in CIDR notation:
-   * a single device ends in `/32`, e.g. `192.168.0.123/32` for the PLC at 192.168.0.123
-   * a whole network uses a shorter suffix, e.g. `192.168.0.0/24` for all of 192.168.0.x
-   * always include the VPN's own subnet `10.8.0.0/24` (the default of this app)
+1. Open the gateway's **Checks** tab and fix the first **PROBLEM** in the list.
+2. **No connection at all:** make sure the client has its latest configuration. Some company networks block outgoing UDP. Try a mobile hotspot.
+3. **Connected, but the machine doesn't answer:** ping the gateway at `10.8.0.1`. If that fails, the client's Allowed IPs lack the VPN's own network. If it works, check that they include the machine and that the gateway itself can reach it.
 
-   Example for one PLC: `10.8.0.0/24, 192.168.0.123/32`
-3. Download the client config on the laptop and connect. The setting is baked into the downloaded file — **re-download after every change**.
+## Requirements and security
 
-Traffic to those addresses now goes through the VPN; your browser and every other application keep using the laptop's normal internet connection. With `0.0.0.0/0, ::/0` as Allowed IPs you get a *full* tunnel instead: **all** laptop traffic — including web browsing — travels through the plant gateway.
+The gateway needs Linux on amd64 or 64-bit ARM, with WireGuard support in its kernel. Current Linux kernels have it. 32-bit ARM isn't supported. Laptops and phones need the WireGuard app for Windows, macOS, Linux, iOS or Android.
 
-Notes:
-
-* Prefer narrow `/32` entries: if your home or office network uses the same range as the machine network (e.g. both `192.168.0.x`), a whole-subnet route conflicts with your local network.
-* Connect to the PLC by its **IP address**. TIA Portal's "Accessible devices" scan (PROFINET DCP) uses Layer-2 broadcasts, which do not cross a routed VPN.
-* No changes are needed on the PLC: VPN traffic is masqueraded to the gateway's own LAN address. (If your gateway's LAN interface is not `eth0`, adjust the interface device in the Web UI.)
-* The default for newly created clients is set on the gateway's **Settings** page of the board (the parameter *Allowed IPs clients will use* only seeds it on the first start).
-
-## When something does not work
-
-1. Open the gateway on the board and its **Checks** tab. The checks are ordered as a setup walk-through, each with what was observed and how to fix it: fix the first PROBLEM first.
-2. **No handshake?** Check that the VPN tunnel is active (Checks), that the client's config carries the current endpoint (Events: `endpoint_changed` means re-download) and that the client's network allows outbound UDP (test from a mobile hotspot).
-3. **Connected but nothing reachable?** Ping the gateway's VPN address (`10.8.0.1`); if that fails the client's Allowed IPs lack the VPN subnet. If a machine fails, its address is not in the Allowed IPs or the gateway cannot route to it.
-4. **Clients lost after a restart?** The check *Database persists on /data* must be OK.
-5. Ask the IronFlock AI assistant: *"Diagnose gateway X"*, *"Why does client Y not connect?"*, *"Will client Y reach 192.168.0.123?"*. It runs the checks, reads the logs and the built-in guides (getting started, architecture, split tunnel, troubleshooting, parameters, client devices, security).
+Opening the Web UI remotely requires an IronFlock sign-in with access to the device, then the wg-easy sign-in, unless you make its port public. The VPN port itself is reachable from the internet. WireGuard answers only devices that hold a valid client key.
 
 ## License
 
-This project is licensed under the AGPL-3.0-only License - see the [LICENSE](LICENSE) file for details
+This app packages [wg-easy](https://github.com/wg-easy/wg-easy) and is licensed under AGPL-3.0-only. Its [source code](https://github.com/IronFlockApps/wireguard-easy) is on GitHub.
 
-This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with Jason A. Donenfeld, ZX2C4 or Edge Security
-
-"WireGuard" and the "WireGuard" logo are registered trademarks of Jason A. Donenfeld
+This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with Jason A. Donenfeld, ZX2C4 or Edge Security. “WireGuard” and the “WireGuard” logo are registered trademarks of Jason A. Donenfeld.
