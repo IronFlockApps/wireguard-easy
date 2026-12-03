@@ -1,0 +1,27 @@
+name: Release checks
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  ci-ok:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check release intent
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/release-version.py check "$BASE" "$HEAD" "$TITLE"
+      - name: Check the release build definition
+        run: |
+          bash scripts/release-services.sh
+          shellcheck scripts/release-*.sh

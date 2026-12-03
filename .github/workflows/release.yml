@@ -1,0 +1,117 @@
+name: Publish wireguard-easy
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+
+permissions: {}
+
+jobs:
+  version:
+    if: startsWith(github.event.head_commit.message, 'release ')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      published: ${{ steps.check.outputs.published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        name: Match the release PR, version and tag
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          title=$(git show -s --format=%s HEAD | sed -E 's/ \(#[0-9]+\)$//')
+          python3 scripts/release-version.py check "$BEFORE" HEAD "$title"
+          version=$(cat VERSION)
+          [[ $title == "release wireguard-easy v$version" ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git show-ref --verify --quiet "refs/tags/v$version"; then
+            [[ $(git rev-parse "refs/tags/v$version^{commit}") == "$GITHUB_SHA" ]]
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: version
+    if: needs.version.outputs.published != 'true'
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/release-cli.sh
+      - name: Build and push the images of this architecture
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: bash scripts/release-images.sh "$ARCH"
+
+  stage:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      images: ${{ steps.index.outputs.images }}
+      app_key: ${{ steps.index.outputs.app_key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/release-cli.sh
+      - name: Join the architectures of each image
+        id: index
+        run: bash scripts/release-index.sh amd64 arm64
+
+  publish:
+    needs: [version, stage]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/release-cli.sh
+      - name: Publish the app with its exact service digests and templates
+        env:
+          APP_KEY: ${{ needs.stage.outputs.app_key }}
+          VERSION: ${{ needs.version.outputs.version }}
+          IMAGES: ${{ needs.stage.outputs.images }}
+        run: |
+          : "${IMAGES:?The staging job must supply service digests}"
+          ironflock app publish --app "$APP_KEY" --version "$VERSION" --image "$IMAGES"
+
+  tag:
+    needs: [version, publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: IronFlock/workflows
+          ref: 6f0a4693c6dd9018da8f3b1853204b6e7ba5d93d
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Tag the published commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          TAG: v${{ needs.version.outputs.version }}
+          MESSAGE: release wireguard-easy v${{ needs.version.outputs.version }}
+        run: bash scripts/release.sh tag
