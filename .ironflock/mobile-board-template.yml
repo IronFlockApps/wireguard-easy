@@ -1,0 +1,415 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# WireGuard VPN on a phone. Design: design/board.md, "Mobile board" (keep both in step).
+# Viewers: the engineers and IT people who run the gateways, away from their desk:
+# is the VPN up, what is wrong with it, and is this client connected?
+# /                        fleet figures and every gateway's state, problems first
+# /gateway                 the gateways; a row opens one
+# /gateway/<device_id>     its state and its setup checks, problems first
+#   .../webui              its wg-easy Web UI, to add or change a client
+# /client                  the clients on all gateways; a row opens one
+# /client/<client_key>     its state, last handshake and traffic
+# The entity pages have the desktop board's routes, so a shared link opens on either board.
+# Settings, events and removing a gateway stay on the desktop board.
+# States: ok #16a34a, warning #d97706, alarm #dc2626, idle #6b7280, as on the desktop board.
+name: WireGuard_Easy
+widgets:
+  - layout_id: bar
+    package_name: widget-navbar
+    version: 1.1.0
+    chartconfig:
+      labels: $str:below
+      indicator: $str:top
+      navItems:
+        - {label: '$str:Overview', iconName: '$str:home', route: '$str:/'}
+        - {label: '$str:Gateways', iconName: '$str:router', route: '$str:/gateway'}
+        - {label: '$str:Clients', iconName: '$str:laptop', route: '$str:/client'}
+
+  - layout_id: fleet
+    package_name: widget-markdown
+    version: 1.1.2
+    chartconfig:
+      markdown: |
+        <style>
+          h2 {margin:0 0 .65em; font-size:1.2em}
+          .n {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+          .n div {border-top:3px solid; padding-top:.35em}
+          .n strong {display:block; font-size:clamp(24px,8cqw,38px); line-height:1.2}
+        </style>
+        <h2>WireGuard VPN</h2>
+        <div class="n">
+          <div style="border-color:#16a34a"><strong>{{ok}}</strong>Gateways OK</div>
+          <div style="border-color:#d97706"><strong>{{attention}}</strong>Need attention</div>
+          <div style="border-color:#6b7280"><strong>{{connected}}</strong>Clients connected</div>
+        </div>
+      data:
+        - label: $str:ok
+          valueType: $str:number
+          precision: $num:0
+          value:
+            valueRef: {tablename: fleet_summary, column: gateways_ok, queryParams: {limit: 1}}
+        - label: $str:attention
+          valueType: $str:number
+          precision: $num:0
+          value:
+            valueRef: {tablename: fleet_summary, column: gateways_attention, queryParams: {limit: 1}}
+        - label: $str:connected
+          valueType: $str:number
+          precision: $num:0
+          value:
+            valueRef: {tablename: fleet_summary, column: clients_connected, queryParams: {limit: 1}}
+
+  - layout_id: gateway-states
+    package_name: widget-table
+    version: 1.4.0
+    chartconfig:
+      title: $str:Gateway states
+      subTitle: $str:Problems first. Open a gateway under Gateways.
+      rendition: $str:list
+      columns:
+        - header: $str:Gateway
+          type: $str:string
+          values:
+            tableRef:
+              tablename: gateway_registry
+              format: {value: device_name}
+              queryParams: &all-gateways
+                limit: 200
+                filterAnd:
+                  - &latest {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                  - &live
+                    combinator: OR
+                    filters:
+                      - {column: deleted, operator: IS NULL, dataType: boolean}
+                      - {column: deleted, operator: '=', value: false, dataType: boolean}
+          styling: {listRole: '$str:title'}
+          sortDirection: $str:asc
+          sortPriority: $num:2
+        - header: $str:Status
+          type: $str:state
+          values:
+            tableRef: {tablename: gateway_registry, format: {value: status}, queryParams: *all-gateways}
+          # A state column sorts in the order of its map.
+          styling:
+            listRole: $str:badge
+            stateMap: "$str:'PROBLEM': '#dc2626', 'WARNING': '#d97706', 'SETUP_PENDING': '#d97706', 'STARTING': '#6b7280', 'OK': '#16a34a'"
+          sortDirection: $str:asc
+          sortPriority: $num:1
+        - header: $str:State
+          type: $str:string
+          values:
+            tableRef: {tablename: gateway_registry, format: {value: status}, queryParams: *all-gateways}
+          styling: {listRole: '$str:detail'}
+        - header: $str:Detail
+          type: $str:string
+          values:
+            tableRef: {tablename: gateway_registry, format: {value: status_detail}, queryParams: *all-gateways}
+          styling: {listRole: '$str:detail'}
+
+  - layout_id: gateways
+    package_name: widget-sidenav
+    version: 1.1.0
+    chartconfig:
+      title: $str:Gateways
+      style: {fontSize: '$num:17'}
+      navItems:
+        tableRef:
+          tablename: gateway_registry
+          format:
+            label: device_name
+            iconName: $str:router
+            route: $str:/gateway/{{gateway}}
+            variables:
+              - {label: '$str:gateway', value: device_id}
+          queryParams: *all-gateways
+
+  - layout_id: gateway
+    package_name: widget-markdown
+    version: 1.1.2
+    chartconfig:
+      verticalScroll: $bool:true
+      markdown: |
+        <style>
+          .r {overflow-wrap:anywhere}
+          .r h2 {margin:0; font-size:1.35em}
+          .r p {margin:.4em 0}
+          .r .dot {display:inline-block; width:.8em; height:.8em; border-radius:50%; background:#6b7280}
+          .r .dot.OK {background:#16a34a}
+          .r .dot.WARNING, .r .dot.SETUP_PENDING {background:#d97706}
+          .r .dot.PROBLEM {background:#dc2626}
+          .r .state {font-weight:700}
+          .r .f > span {opacity:.7}
+          .r .f {display:grid; grid-template-columns:8em 1fr; gap:.75em; margin:.25em 0}
+          .r .f[data-v=""] {display:none}
+          .r .f b {font-weight:600}
+        </style>
+        <div class="r">
+          <h2>{{name}}</h2>
+          <p><span class="dot {{status}}"></span> <span class="state">{{status}}</span></p>
+          <p>{{detail}}</p>
+          <div class="f" data-v="{{endpoint}}"><span>VPN endpoint</span><b>{{endpoint}}</b></div>
+          <div class="f" data-v="{{connected}}"><span>Clients</span><b>{{connected}} connected, {{enabled}} enabled</b></div>
+          <div class="f" data-v="{{updated}}"><span>Last report</span><b>{{updated}}</b></div>
+        </div>
+      data:
+        - label: $str:name
+          value:
+            valueRef:
+              tablename: gateway_registry
+              column: device_name
+              queryParams: &gateway-query
+                limit: 1
+                filterAnd:
+                  - *latest
+                  - *live
+                  - &gateway {column: device_id, operator: '=', value: '2', dataType: numeric, useRoute: true}
+        - label: $str:status
+          value:
+            valueRef: {tablename: gateway_registry, column: status, queryParams: *gateway-query}
+        - label: $str:detail
+          value:
+            valueRef: {tablename: gateway_registry, column: status_detail, queryParams: *gateway-query}
+        - label: $str:endpoint
+          value:
+            valueRef: {tablename: gateway_registry, column: vpn_endpoint, queryParams: *gateway-query}
+        - label: $str:connected
+          valueType: $str:number
+          precision: $num:0
+          value:
+            valueRef: {tablename: gateway_registry, column: clients_connected, queryParams: *gateway-query}
+        - label: $str:enabled
+          valueType: $str:number
+          precision: $num:0
+          value:
+            valueRef: {tablename: gateway_registry, column: clients_enabled, queryParams: *gateway-query}
+        - label: $str:updated
+          valueType: $str:timestamp
+          value:
+            valueRef: {tablename: gateway_registry, column: tsp, queryParams: *gateway-query}
+
+  - layout_id: checks
+    package_name: widget-table
+    version: 1.4.0
+    chartconfig:
+      title: $str:Setup checks
+      rendition: $str:list
+      columns:
+        - header: $str:Check
+          type: $str:string
+          values:
+            tableRef:
+              tablename: gateway_checks
+              format: {value: label}
+              queryParams: &checks
+                limit: 50
+                filterAnd: [*latest, *gateway]
+          styling: {listRole: '$str:title'}
+        - header: $str:Result
+          type: $str:state
+          values:
+            tableRef: {tablename: gateway_checks, format: {value: result}, queryParams: *checks}
+          styling:
+            listRole: $str:badge
+            stateMap: "$str:'PROBLEM': '#dc2626', 'WARNING': '#d97706', 'INFO': '#6b7280', 'OK': '#16a34a'"
+          sortDirection: $str:asc
+          sortPriority: $num:1
+        - header: $str:Result
+          type: $str:string
+          values:
+            tableRef: {tablename: gateway_checks, format: {value: result}, queryParams: *checks}
+          styling: {listRole: '$str:detail'}
+        - header: $str:Fix
+          type: $str:string
+          values:
+            tableRef: {tablename: gateway_checks, format: {value: hint}, queryParams: *checks}
+          styling: {listRole: '$str:detail'}
+
+  - layout_id: to-webui
+    package_name: widget-navbutton
+    version: 1.1.0
+    chartconfig:
+      title: $str:Add or change clients
+      iconName: $str:manage_accounts
+      route: $str:/gateway/*/webui
+      style: {fillTile: '$bool:true', fontSize: '$num:16', backgroundColor: '$str:#991b1b', color: '$str:#ffffff'}
+
+  - layout_id: back-to-gateway
+    package_name: widget-navbutton
+    version: 1.1.0
+    chartconfig:
+      title: $str:Back to the gateway
+      iconName: $str:arrow_back
+      route: $str:/gateway/*
+      style: {fillTile: '$bool:true', fontSize: '$num:16'}
+
+  - layout_id: webui
+    package_name: widget-embed
+    version: 1.2.0
+    chartconfig:
+      multiEmbed: $bool:false
+      webUrl:
+        valueRef: {tablename: gateway_registry, column: web_url, queryParams: *gateway-query}
+
+  - layout_id: clients
+    package_name: widget-sidenav
+    version: 1.1.0
+    chartconfig:
+      title: $str:Clients
+      style: {fontSize: '$num:17'}
+      navItems:
+        tableRef:
+          tablename: vpn_clients
+          format:
+            label: display_name
+            iconName: $str:laptop
+            route: $str:/client/{{client}}
+            variables:
+              - {label: '$str:client', value: client_key}
+          queryParams:
+            limit: 500
+            filterAnd: [*latest, *live]
+
+  - layout_id: client
+    package_name: widget-markdown
+    version: 1.1.2
+    chartconfig:
+      verticalScroll: $bool:true
+      markdown: |
+        <style>
+          .r {overflow-wrap:anywhere}
+          .r h2 {margin:0; font-size:1.35em}
+          .r p {margin:.4em 0}
+          .r .dot {display:inline-block; width:.8em; height:.8em; border-radius:50%; background:#6b7280}
+          .r .dot.CONNECTED {background:#16a34a}
+          .r .dot.NEVER_CONNECTED {background:#d97706}
+          .r .dot.EXPIRED {background:#dc2626}
+          .r .state {font-weight:700}
+          .r .f > span {opacity:.7}
+          .r .f {display:grid; grid-template-columns:8em 1fr; gap:.75em; margin:.25em 0}
+          .r .f[data-v=""] {display:none}
+          .r .f b {font-weight:600}
+        </style>
+        <div class="r">
+          <h2>{{name}}</h2>
+          <p><span class="dot {{status}}"></span> <span class="state">{{status}}</span></p>
+          <div class="f" data-v="{{gateway}}"><span>Gateway</span><b>{{gateway}}</b></div>
+          <div class="f" data-v="{{handshake}}"><span>Last handshake</span><b>{{handshake}}</b></div>
+          <div class="f" data-v="{{address}}"><span>VPN address</span><b>{{address}}</b></div>
+          <div class="f" data-v="{{allowed}}"><span>Allowed IPs</span><b>{{allowed}}</b></div>
+          <div class="f" data-v="{{expires}}"><span>Expires</span><b>{{expires}}</b></div>
+        </div>
+      data:
+        - label: $str:name
+          value:
+            valueRef:
+              tablename: vpn_clients
+              column: name
+              queryParams: &client-query
+                limit: 1
+                filterAnd:
+                  - *latest
+                  - &client {column: client_key, operator: '=', value: '2', dataType: string, useRoute: true}
+        - label: $str:status
+          value:
+            valueRef: {tablename: vpn_clients, column: status, queryParams: *client-query}
+        - label: $str:gateway
+          value:
+            valueRef: {tablename: vpn_clients, column: device_name, queryParams: *client-query}
+        - label: $str:handshake
+          valueType: $str:timestamp
+          value:
+            valueRef: {tablename: vpn_clients, column: last_handshake, queryParams: *client-query}
+        - label: $str:address
+          value:
+            valueRef: {tablename: vpn_clients, column: ipv4, queryParams: *client-query}
+        - label: $str:allowed
+          value:
+            valueRef: {tablename: vpn_clients, column: allowed_ips, queryParams: *client-query}
+        - label: $str:expires
+          valueType: $str:timestamp
+          value:
+            valueRef: {tablename: vpn_clients, column: expires_at, queryParams: *client-query}
+
+  - layout_id: client-traffic
+    package_name: widget-linechart
+    version: 1.8.0
+    chartconfig:
+      title: $str:Traffic, last hour
+      axis:
+        timeseries: $bool:true
+        showLegend: $bool:true
+        yAxisLabel: $str:kB/s
+      dataseries:
+        - label: $str:From the client
+          type: $str:line
+          borderColor: $str:#6b7280
+          backgroundColor: $str:#6b7280
+          styling: {borderWidth: '$num:2', pointStyle: '$str:none'}
+          data:
+            tableRef:
+              tablename: traffic
+              format: {x: tsp, y: rx_kbs}
+              queryParams: &traffic
+                limit: 1000
+                windowPeriod: hour
+                windowLength: 1
+                nowMinusPeriods: 0
+                filterAnd: [*client]
+        - label: $str:To the client
+          type: $str:line
+          borderColor: $str:#9ca3af
+          backgroundColor: $str:#9ca3af
+          styling: {borderWidth: '$num:2', borderDash: '$str:dashed', pointStyle: '$str:none'}
+          data:
+            tableRef: {tablename: traffic, format: {x: tsp, y: tx_kbs}, queryParams: *traffic}
+
+# Lists and the Web UI are fitted between the edge of the screen and the bar
+# (overflow: false); the client page scrolls.
+layout:
+  overflow: false
+  gridLayout:
+    - {id: fleet, x: 0, y: 0, w: 48, h: 20}
+    - {id: gateway-states, x: 0, y: 20, w: 48, h: 76}
+    - &bar {id: bar, x: 0, y: 96, w: 48, h: 9, pin: bottom}
+  subRoutes:
+    gateway:
+      overflow: false
+      gridLayout:
+        - {id: gateways, x: 0, y: 0, w: 48, h: 96}
+        - *bar
+      subRoutes:
+        '*':
+          overflow: false
+          gridLayout:
+            - {id: gateway, x: 0, y: 0, w: 48, h: 30}
+            - {id: checks, x: 0, y: 30, w: 48, h: 59}
+            - {id: to-webui, x: 0, y: 89, w: 48, h: 7, fixedHeight: true}
+            - *bar
+          subRoutes:
+            webui:
+              overflow: false
+              gridLayout:
+                - {id: back-to-gateway, x: 0, y: 0, w: 48, h: 7, fixedHeight: true}
+                - {id: webui, x: 0, y: 7, w: 48, h: 89}
+                - *bar
+    client:
+      overflow: false
+      gridLayout:
+        - {id: clients, x: 0, y: 0, w: 48, h: 96}
+        - *bar
+      subRoutes:
+        '*':
+          gridLayout:
+            - {id: client, x: 0, y: 0, w: 48, h: 32}
+            - {id: client-traffic, x: 0, y: 32, w: 48, h: 44}
+            - *bar
+
+style:
+  theme: {theme_name: light}
+  background_color: '#f9fafb'
+  text_color: '#374151'
+  tile_background_color: '#ffffff'
+  tile_border_color: '#f3f4f6'
+  tile_border_radius: 8px
+  tile_style: shadow
+  tile_style_strength: 40
+  grid_gap: 8

@@ -100,3 +100,27 @@ they have to tell the clients apart.
 
 State cards show the status as text: colours in markdown would have to come
 from a colour column, and the coloured status is in the tables next to it.
+
+## Mobile board
+
+`.ironflock/mobile-board-template.yml`, a board of its own for phones; its
+comment header carries the short version.
+
+- **Who looks at it, where:** the same engineers and IT people, away from their
+  desk.
+- **What they look for:** whether a gateway's VPN works and what is wrong with
+  it, and whether a client is connected.
+- **Look:** the desktop board's, with the same state colours.
+
+| Route | What the user sees |
+| --- | --- |
+| `/` | the fleet figures and every gateway's state, problems first |
+| `/gateway` | the gateways; a row opens one |
+| `/gateway/<device_id>` | its state and its setup checks, problems first |
+| `/gateway/<device_id>/webui` | its wg-easy Web UI, to add or change a client |
+| `/client` | the clients on all gateways; a row opens one |
+| `/client/<client_key>` | its state, last handshake and the traffic of the last hour |
+
+A labelled bar at the bottom (Overview, Gateways, Clients) is on every page. The
+entity pages have the desktop board's routes, so a shared link opens on either
+board.
