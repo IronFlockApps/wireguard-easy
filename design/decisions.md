@@ -4,6 +4,14 @@ Newest first. Each entry: the date, what was decided, why, and what was left
 out. Add an entry when a choice between alternatives is made; rewrite the other
 documents to match, and leave the entries themselves as they were written.
 
+## 2026-12-04: A phone board for checks away from the desk
+
+**Decision:** the app ships a second board for phones: is the VPN up, what is
+wrong with it, is this client connected. Adding a client works there too, in the
+gateway's embedded Web UI.
+**Left out:** the default Allowed IPs, events, traffic per gateway and removing a
+gateway, which stay on the desktop board.
+
 ## 2026-11-16: No client actions on the board
 
 **Decided:** the board's "Remove from list" on a client page is gone, the
